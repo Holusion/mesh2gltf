@@ -4,11 +4,10 @@ A command-line tool for converting very large OBJ, PLY and VRML meshes to glTF 2
 
 ## Installing
 
-Binaries for Linux (x86_64), macOS (Apple silicon) and Windows (x86_64) are on the [releases](https://github.com/Holusion/mesh2gltf/releases) page. To install one on Linux, in `/usr/local/bin`:
+Binaries for Linux (x86_64), macOS (Apple silicon) and Windows (x86_64) are on the [releases](https://github.com/Holusion/mesh2gltf/releases) page. To install the latest on Linux, in `/usr/local/bin`:
 
 ```sh
-v=0.2.0   # the latest release
-curl -L https://github.com/Holusion/mesh2gltf/releases/download/v$v/mesh2gltf-v$v-x86_64-unknown-linux-gnu.tar.gz \
+curl -L https://github.com/Holusion/mesh2gltf/releases/latest/download/mesh2gltf-x86_64-unknown-linux-gnu.tar.gz \
   | sudo tar -xz -C /usr/local/bin --strip-components=1 --wildcards '*/mesh2gltf'
 mesh2gltf --help
 ```
