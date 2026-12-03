@@ -2,7 +2,7 @@
 
 `mesh2gltf` is a minimal Rust CLI that imports very large OBJ, PLY and VRML meshes, often georeferenced and larger than the machine's RAM plus swap, into simple glTF 2.0: JSON with an external `.bin`, with the textures kept, copied or converted. It has a single command, `mesh2gltf [OPTIONS] <file>`. Keeping the code small to maintain is a goal of its own; resource use is already minimal.
 
-The README contains the command reference. The GitHub wiki has two sections: Conversion (format support, georeferencing, images and material approximations) and How it works (streaming, heap/mmap/disk use). Its sources are maintained in the separate `git@github.com:Holusion/mesh2gltf.wiki.git` repository, not in this repository. Keep both in sync with user-visible changes at the appropriate level of detail.
+The README is the home page of the documentation site: installing, converting a model, and the usage in brief. `docs/` holds the rest, published with it ([docs/development.md](docs/development.md#documentation)): the command reference ([docs/usage.md](docs/usage.md), with [untrusted models](docs/untrusted-models.md) and [logs and exit codes](docs/logs.md)), Conversion (format support, georeferencing, images and material approximations) and How it works (streaming, heap/mmap/disk use).
 
 # Constraints
 
@@ -10,7 +10,7 @@ The README contains the command reference. The GitHub wiki has two sections: Con
 - **Workspaces go on a real disk.** Spools default to the output's directory, not the OS temporary directory, which is often RAM-backed (tmpfs).
 - **Output is faithful.** Don't chunk, cap or duplicate geometry to save memory; use disk-backed structures instead. The only primitive split is at the 32-bit index limit. Coordinates go through the fixed-point path, so `--center` loses no digits.
 - **Real exports are messy.** Prefer omitting unsupported data with one counted warning over aborting a long import. Reserve errors for input that can't be interpreted, or that would silently give wrong geometry.
-- **Interop choices are credited.** When behaviour follows another implementation (three.js, Blender, earcut, obj2gltf, a spec), name it in the code comment or relevant wiki page. That way the choice can be traced, and later swapped.
+- **Interop choices are credited.** When behaviour follows another implementation (three.js, Blender, earcut, obj2gltf, a spec), name it in the code comment or relevant page of `docs/`. That way the choice can be traced, and later swapped.
 
 # Code layout
 
@@ -27,7 +27,7 @@ Input is OBJ, PLY and VRML only, and PLY only as a mesh: point clouds are out of
 # Conventions
 
 - Comments and docs describe current behaviour and the reasons for it. They don't describe development history or removed features.
-- Every behaviour change comes with tests and a documentation update. Update the README for command options, the Conversion wiki section for conversion behaviour, and How it works for implementation details.
+- Every behaviour change comes with tests and a documentation update. Update docs/usage.md for command options (its table follows `--help`, `tests/docs.rs` checks it), docs/logs.md for log fields and warning codes, the Conversion pages for conversion behaviour, and How it works for implementation details. The README changes only with the install, or when what it summarizes does.
 - Before committing, run:
 
   ```sh
@@ -37,4 +37,4 @@ Input is OBJ, PLY and VRML only, and PLY only as a mesh: point clouds are out of
   ```
 
   CI builds with `RUSTFLAGS='-D warnings'` on Linux, macOS and Windows.
-- For output changes, run Khronos's glTF validator (`tools/validate_gltf.cjs`; the Development wiki page has the setup). Use `tools/monitor_import.py` for memory measurements on real imports.
+- For output changes, run Khronos's glTF validator (`tools/validate_gltf.cjs`; [docs/development.md](docs/development.md) has the setup). Use `tools/monitor_import.py` for memory measurements on real imports.
