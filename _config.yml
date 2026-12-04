@@ -1,0 +1,96 @@
+# Documentation site, built by GitHub Pages from the repository root of
+# `main`, so that the README is the home page and every relative link between
+# Markdown files works on the site as it does on GitHub (jekyll-relative-links).
+# Pages need no front matter: navigation is set below, in `defaults`.
+# Local preview: bundle install && bundle exec jekyll serve
+
+title: mesh2gltf
+description: Convert very large OBJ, PLY and VRML meshes to glTF 2.0.
+remote_theme: just-the-docs/just-the-docs@v0.10.1
+plugins:
+  - jekyll-remote-theme
+
+logo: /docs/logo/mesh2gltf-logo-light.svg
+color_scheme: mesh2gltf
+search_enabled: true
+heading_anchors: true
+aux_links:
+  GitHub: https://github.com/Holusion/mesh2gltf
+  Releases: https://github.com/Holusion/mesh2gltf/releases
+back_to_top: true
+back_to_top_text: Back to top
+gh_edit_link: true
+gh_edit_link_text: Edit this page on GitHub
+gh_edit_repository: https://github.com/Holusion/mesh2gltf
+gh_edit_branch: main
+gh_edit_view_mode: tree
+
+# Theme overrides (colours, title font, favicon) live under docs/ rather than
+# at the root.
+includes_dir: docs/_jekyll/includes
+sass:
+  sass_dir: docs/_jekyll/sass
+
+# Only the README, AGENTS.md and docs/ are published. Links to other files of
+# the repository are GitHub URLs.
+optional_front_matter:
+  remove_originals: true
+readme_index:
+  remove_originals: true
+exclude:
+  - CLAUDE.md
+  - TODO.md
+  - Cargo.toml
+  - Cargo.lock
+  - Gemfile
+  - Gemfile.lock
+  - LICENSE
+  - out/
+  - src/
+  - target/
+  - tests/
+  - tools/
+  - docs/_jekyll/
+  - files/
+
+# Navigation. A page with no entry here shows at the top level, sorted by
+# title: give each new document a parent and an order.
+defaults:
+  - scope: {path: ""}
+    values: {layout: default}
+  - scope: {path: README.md}
+    values: {nav_order: 1}
+  - scope: {path: docs/usage.md}
+    values: {nav_order: 2, has_children: true}
+  - scope: {path: docs/untrusted-models.md}
+    values: {parent: Usage, nav_order: 1}
+  - scope: {path: docs/logs.md}
+    values: {parent: Usage, nav_order: 2}
+
+  - scope: {path: docs/conversion.md}
+    values: {nav_order: 3, has_children: true}
+  - scope: {path: docs/geometry-and-format-support.md}
+    values: {parent: Conversion, nav_order: 1}
+  - scope: {path: docs/georeferenced-coordinates.md}
+    values: {parent: Conversion, nav_order: 2}
+  - scope: {path: docs/images.md}
+    values: {parent: Conversion, nav_order: 3}
+  - scope: {path: docs/materials.md}
+    values: {parent: Conversion, nav_order: 4}
+  - scope: {path: docs/canonical-gltf-profile.md}
+    values: {parent: Conversion, nav_order: 5}
+
+  - scope: {path: docs/development.md}
+    values: {nav_order: 4, has_children: true}
+  - scope: {path: AGENTS.md}
+    values: {parent: Development, nav_order: 1, title: Contributor guide}
+  - scope: {path: docs/installing.md}
+    values: {parent: Development, nav_order: 2}
+  - scope: {path: docs/how-it-works.md}
+    values: {parent: Development, nav_order: 3, has_children: true}
+  - scope: {path: docs/disk-backed-conversion.md}
+    values: {parent: How it works, nav_order: 1}
+  - scope: {path: docs/resource-usage-comparison.md}
+    values: {parent: How it works, nav_order: 2}
+  - scope: {path: docs/logo/README.md}
+    values: {parent: Development, nav_order: 4}

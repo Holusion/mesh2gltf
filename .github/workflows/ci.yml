@@ -94,21 +94,13 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked --target ${{ matrix.target }}
 
-      # Tags are released under their own name; other builds are labelled by commit.
-      - name: Determine version label
-        shell: bash
-        run: |
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            echo "VERSION=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
-          else
-            echo "VERSION=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
-          fi
-
       - name: Package
         shell: bash
         run: |
           set -euo pipefail
-          name="mesh2gltf-${VERSION}-${{ matrix.target }}"
+          # No version in the name, so that releases/latest/download/<name> always
+          # leads to the latest release.
+          name="mesh2gltf-${{ matrix.target }}"
           mkdir -p "dist/$name"
           cp README.md LICENSE "dist/$name/"
           if [[ "${{ runner.os }}" == "Windows" ]]; then

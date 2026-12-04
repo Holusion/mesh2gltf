@@ -1,0 +1,19 @@
+// Site-wide style overrides for Just the Docs.
+
+// Page titles in Noto Serif, the logo's and eCorpus's heading font
+// (docs/logo/README.md). A Latin subset served with the site
+// (docs/fonts/, OFL), so that pages make no request to a font service. The
+// URL is relative to assets/css/, where the theme's stylesheet is served.
+@font-face {
+  font-family: "Noto Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("Noto Serif"), local("NotoSerif-Regular"),
+    url("../../docs/fonts/noto-serif-regular-latin.woff2") format("woff2");
+}
+
+h1 {
+  font-family: "Noto Serif", Georgia, serif;
+  font-weight: 400;
+}

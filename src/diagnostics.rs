@@ -73,7 +73,7 @@ macro_rules! info {
     };
 }
 /// Writes a `warn` message: data omitted or changed, the conversion going on. A warning a caller
-/// may want to tell apart starts with `code: "kebab-case",`, a stable code listed in the README.
+/// may want to tell apart starts with `code: "kebab-case",`, a stable code listed in docs/logs.md.
 #[macro_export]
 macro_rules! warn {
     (code: $code:literal, $($arg:tt)*) => {
@@ -204,7 +204,7 @@ impl Tally {
             examples: Vec::new(),
         }
     }
-    /// A tally whose warning has a stable `code`, listed in the README.
+    /// A tally whose warning has a stable `code`, listed in docs/logs.md.
     pub fn coded(code: &'static str, what: &'static str) -> Self {
         let mut tally = Self::new(what);
         tally.code = Some(code);
