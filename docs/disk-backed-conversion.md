@@ -70,6 +70,8 @@ VRML first streams through an IndexedFaceSet reader into temporary OBJ/MTL files
 
 Faces are grouped by object, material, UV layout and whether they show vertex colors, so each combination can become one glTF primitive. Objects are already contiguous in the face spool. When materials interleave within an object, a counting sort writes a second, mapped face spool that makes each combination contiguous while preserving its face order.
 
+The same pass looks up the UVs of textured faces in the mapped UV spool. It keeps one UV bounding box per material, which tells whether all of the material's faces sit in one [UDIM tile](materials.md#udim-tiles). The UVs must be moved before the material's first vertex is written.
+
 Missing normals require an additional replay of the faces. Their accumulated values live in a read-write mapped spool using 24 bytes per source position. The shading rules are described under [Smoothing](geometry-and-format-support.md#smoothing).
 
 ## 3. Triangulate and deduplicate vertices

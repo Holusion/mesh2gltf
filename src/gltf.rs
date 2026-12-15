@@ -342,6 +342,7 @@ fn geometry(
         let obj::Face { flat, corners, .. } = face;
         // Faces were validated by grouping: UV and normal presence is uniform per face.
         let uv = key.uv;
+        let cell = scene.materials[key.material].uv_cell;
         let normal = corners[0].vn != 0;
         if open.as_ref().is_none_or(|p| p.key != key) {
             if let Some(p) = open.take() {
@@ -377,8 +378,8 @@ fn geometry(
             }
             if uv {
                 let t = obj::fetch::<2>(&attrs[1], c.vt, scene.counts[1])?.map(f64::from_le_bytes);
-                v[6] = t[0] as f32;
-                v[7] = (1. - t[1]) as f32;
+                v[6] = (t[0] - cell[0]) as f32;
+                v[7] = (1. - (t[1] - cell[1])) as f32;
             }
             if let Some(colors) = colors.as_deref().filter(|_| key.colored) {
                 // A position without a colour, on a face where others have one, is white.
@@ -714,7 +715,7 @@ mod tests {
             tmp_dir: dir.clone(),
             ..Default::default()
         };
-        let scene = obj::spool(
+        let mut scene = obj::spool(
             &input,
             &dir,
             false,
@@ -723,7 +724,7 @@ mod tests {
             true,
         )
         .unwrap();
-        let groups = crate::group::group(&scene, &dir, false).unwrap();
+        let groups = crate::group::group(&mut scene, &dir, false).unwrap();
         write_with_limit(scene, &groups, HashMap::new(), &dir, &options, limit).unwrap();
         let root: Value = serde_json::from_slice(&fs::read(&output).unwrap()).unwrap();
         fs::remove_dir_all(&dir).unwrap();
