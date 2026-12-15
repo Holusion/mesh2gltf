@@ -2,6 +2,9 @@
 //! Objects are already contiguous, since every `o` (or `g` before any `o`) starts a new one.
 //! Materials can interleave inside an object; only then is the spool rewritten, by a counting
 //! sort into a mapped file. File order is kept within each key.
+//!
+//! The same pass finds each material's UV cell: when all of its textured faces sit in one whole
+//! cell of a repeating texture, such as a UDIM tile, their UVs are moved into `[0, 1]`.
 use crate::obj::{self, Face, Scene};
 use crate::{disk::map, Res};
 use memmap2::{Mmap, MmapMut};
@@ -55,11 +58,42 @@ pub struct Group {
     pub corners: u64,
     bytes: u64,
 }
+/// Set the `uv_cell` of each material whose textured faces, `bounds` (`[min u, min v, max u,
+/// max v]`), fit in one whole cell other than `[0, 1]`, and return how many there are.
+///
+/// UDIM textures, one per tile, number tile `1001 + u + 10·v` for the cell at `(u, v)`. Some
+/// exporters, RealityScan among them, give each tile a material of its own but keep its UVs in
+/// the tile. Under a repeating texture the image is the same one whole cell along, so moving
+/// the UVs changes nothing that is shown, and lets tools that expect UVs in `[0, 1]`, such as
+/// texture croppers and rebakers, work on the material. Faces spanning cells genuinely repeat
+/// the texture, and keep their UVs. A clamped texture shows its edge outside `[0, 1]`, so its
+/// materials never take part.
+fn set_uv_cells(scene: &mut Scene, bounds: &[[f64; 4]]) -> usize {
+    let mut moved = 0;
+    for (m, [min_u, min_v, max_u, max_v]) in scene.materials.iter_mut().zip(bounds) {
+        let cell = [min_u.floor(), min_v.floor()];
+        // A face on the cell's far edge, at `u = 10` for the cell from 9, still belongs to it.
+        if min_u <= max_u && *max_u <= cell[0] + 1. && *max_v <= cell[1] + 1. && cell != [0.; 2] {
+            m.uv_cell = cell;
+            moved += 1;
+        }
+    }
+    moved
+}
 /// Validate every face and return the keys in first-appearance order, with the spool's faces
-/// rearranged so that each key's faces are contiguous and in that order.
-pub fn group(scene: &Scene, dir: &Path, progress: bool) -> Res<Vec<Group>> {
+/// rearranged so that each key's faces are contiguous and in that order. Sets each material's
+/// UV cell.
+pub fn group(scene: &mut Scene, dir: &Path, progress: bool) -> Res<Vec<Group>> {
     let path = dir.join("faces");
     let colors = colors(scene, dir)?;
+    let uvs = map(&dir.join("vt"))?;
+    let empty = [
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+    ];
+    let mut bounds = vec![empty; scene.materials.len()];
     let mut faces = BufReader::with_capacity(256 * 1024, File::open(&path)?);
     let mut groups: Vec<Group> = Vec::new();
     let mut keys = HashMap::new();
@@ -79,7 +113,18 @@ pub fn group(scene: &Scene, dir: &Path, progress: bool) -> Res<Vec<Group>> {
         {
             return Err(format!("Face {count} mixes missing and present UVs/normals").into());
         }
-        untextured += u64::from(scene.materials[face.material].texture.is_some() && !uv);
+        let material = &scene.materials[face.material];
+        untextured += u64::from(material.texture.is_some() && !uv);
+        if uv && material.texture.is_some() && !material.clamp {
+            let b = &mut bounds[face.material];
+            for c in corners {
+                let t = obj::fetch::<2>(&uvs, c.vt, scene.counts[1])?.map(f64::from_le_bytes);
+                for i in 0..2 {
+                    b[i] = b[i].min(t[i]);
+                    b[i + 2] = b[i + 2].max(t[i]);
+                }
+            }
+        }
         let (key, hidden) = key(scene, colors.as_deref(), &face)?;
         hidden_colors += u64::from(hidden);
         let id = *keys.entry(key).or_insert_with(|| {
@@ -103,6 +148,10 @@ pub fn group(scene: &Scene, dir: &Path, progress: bool) -> Res<Vec<Group>> {
     }
     if hidden_colors > 0 {
         crate::warn!(code: "textured-vertex-colors", "vertex colors on {hidden_colors} textured faces are dropped, since the texture replaces them");
+    }
+    let moved = set_uv_cells(scene, &bounds);
+    if moved > 0 {
+        crate::info!("Moved the UVs of {moved} materials into [0, 1] from the UDIM tile or other whole UV cell they sit in");
     }
     if !interleaved {
         return Ok(groups);

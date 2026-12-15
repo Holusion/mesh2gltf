@@ -30,6 +30,9 @@ pub struct Material {
     /// `map_Kd -s` and `-o`, in MTL's UV space (V up): the texture is sampled at `s·uv + o`.
     uv_scale: [f64; 2],
     uv_offset: [f64; 2],
+    /// The whole UV cell, such as a UDIM tile, that all of the material's textured faces sit in,
+    /// in MTL's UV space. Grouping finds it, and the geometry subtracts it from their UVs.
+    pub uv_cell: [f64; 2],
     /// `map_Kd -clamp on`: one copy of the texture rather than repeated copies.
     pub clamp: bool,
     pub double_sided: bool,
@@ -52,6 +55,7 @@ impl Material {
             texture: None,
             uv_scale: [1.; 2],
             uv_offset: [0.; 2],
+            uv_cell: [0.; 2],
             clamp: false,
             double_sided: false,
             dissolve: false,
@@ -59,9 +63,14 @@ impl Material {
     }
     /// `map_Kd -s`/`-o` as `KHR_texture_transform`, or `None` for the identity. glTF's V runs
     /// down (`v = 1 − v_mtl`), so sampling at `s_v·v_mtl + o_v` becomes `s_v·v + 1 − s_v − o_v`.
+    ///
+    /// UVs moved out of their cell `c` sample at `s·(uv + c) + o`, which is `s·uv + o + s·c`. The
+    /// texture repeats, as the material is not clamped, so only the fraction of `s·c` is kept.
     fn uv_transform(&self) -> Option<Value> {
         let [su, sv] = self.uv_scale;
-        let offset = [self.uv_offset[0], 1. - sv - self.uv_offset[1]];
+        let [ou, ov] =
+            [0, 1].map(|i| self.uv_offset[i] + (self.uv_scale[i] * self.uv_cell[i]).rem_euclid(1.));
+        let offset = [ou, 1. - sv - ov];
         (self.uv_scale != [1.; 2] || offset != [0.; 2])
             .then(|| json!({"offset": offset, "scale": [su, sv]}))
     }

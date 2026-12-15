@@ -20,7 +20,7 @@ Every primitive is **an indexed triangle list** (`mode` 4) with float32 attribut
 | --- | --- | --- |
 | `POSITION` | VEC3 float32, with `min` and `max` | Always |
 | `NORMAL` | VEC3 float32, unit length | Always |
-| `TEXCOORD_0` | VEC2 float32, V flipped from the source | When the faces have UVs |
+| `TEXCOORD_0` | VEC2 float32, V flipped from the source, and moved into 0–1 from a [UDIM tile](materials.md#udim-tiles) | When the faces have UVs |
 | `COLOR_0` | VEC3 float32 | When the faces show vertex colors (see [below](#vertex-colors)) |
 
 - Indices are `UNSIGNED_SHORT` when a primitive has at most 65,535 vertices, otherwise `UNSIGNED_INT`.

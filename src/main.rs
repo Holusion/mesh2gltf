@@ -155,7 +155,7 @@ fn inspect(opts: &Options) -> Res<()> {
     Ok(())
 }
 fn convert(opts: &Options, ext: &str, references: References, workspace: &Path) -> Res<()> {
-    let scene = match ext {
+    let mut scene = match ext {
         "ply" => ply::spool(
             &opts.input,
             workspace,
@@ -189,7 +189,7 @@ fn convert(opts: &Options, ext: &str, references: References, workspace: &Path) 
     // Every reference has been followed: the files found by name are reported now.
     drop(references);
     // Faces are checked before the slow work of converting textures and writing geometry.
-    let groups = group::group(&scene, workspace, opts.progress)?;
+    let groups = group::group(&mut scene, workspace, opts.progress)?;
     let images = images::prepare(
         &opts.images,
         &opts.input,

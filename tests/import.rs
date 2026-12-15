@@ -1177,6 +1177,64 @@ fn map_kd_options_become_texture_transform_and_clamp() {
 }
 
 #[test]
+fn uvs_in_one_udim_tile_move_into_the_unit_square() {
+    let f = Fixture::new();
+    image::RgbImage::new(2, 2).save(f.0.join("t.png")).unwrap();
+    f.file(
+        "in.mtl",
+        "newmtl tile1040\nmap_Kd t.png\nnewmtl spans\nmap_Kd t.png\n\
+         newmtl clamped\nmap_Kd -clamp on t.png\nnewmtl scaled\nmap_Kd -s 0.5 0.5 1 -o 0.25 0 0 t.png\n",
+    );
+    f.file(
+        "in.obj",
+        "mtllib in.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\n\
+         vt 9 3\nvt 10 3\nvt 9.5 4\nvt 0.5 0\nvt 1.5 0\nvt 1 1\nvt 1.25 -1\nvt 1.75 -1\nvt 1.5 -0.5\n\
+         usemtl tile1040\nf 1/1 2/2 3/3\nusemtl spans\nf 1/4 2/5 3/6\n\
+         usemtl clamped\nf 1/7 2/8 3/9\nusemtl scaled\nf 1/7 2/8 3/9\n",
+    );
+    let result = f.import("in.obj", false);
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    assert!(result.status.success(), "{stderr}");
+    assert!(
+        stderr.contains("Moved the UVs of 2 materials into [0, 1]"),
+        "{stderr}"
+    );
+    let (root, bin) = f.result();
+    let uvs = |name: &str| {
+        let p = root["meshes"][0]["primitives"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| root["materials"][p["material"].as_u64().unwrap() as usize]["name"] == name)
+            .unwrap();
+        floats(
+            &root,
+            &bin,
+            p["attributes"]["TEXCOORD_0"].as_u64().unwrap() as usize,
+            2,
+        )
+    };
+    // Tile 1040 is the cell at (9, 3); its far edges, u = 10 and v = 4, stay in it.
+    assert_eq!(uvs("tile1040"), [[0., 1.], [1., 1.], [0.5, 0.]]);
+    // A texture repeated across cells, and a clamped one, keep their UVs, V flipped.
+    assert_eq!(uvs("spans"), [[0.5, 1.], [1.5, 1.], [1., 0.]]);
+    assert_eq!(uvs("clamped"), [[1.25, 2.], [1.75, 2.], [1.5, 1.5]]);
+    // Moved from the cell at (1, -1), `-s 0.5` would sample half a texture away: the offset
+    // takes that half, (0.25 + 0.5, 0 + 0.5), and with V flipped 1 - 0.5 - 0.5.
+    assert_eq!(uvs("scaled"), [[0.25, 1.], [0.75, 1.], [0.5, 0.5]]);
+    let scaled = root["materials"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["name"] == "scaled")
+        .unwrap();
+    assert_eq!(
+        scaled["pbrMetallicRoughness"]["baseColorTexture"]["extensions"]["KHR_texture_transform"],
+        serde_json::json!({"offset": [0.75, 0.], "scale": [0.5, 0.5]})
+    );
+}
+
+#[test]
 fn fully_transparent_materials_warn_once_unless_glass() {
     let f = textured_fixture("png");
     f.file(

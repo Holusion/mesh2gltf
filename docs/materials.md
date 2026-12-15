@@ -46,6 +46,14 @@ VRML material defaults are preserved, including zero specular color, shininess 0
 - Non-default `-mm` and `-t` cannot be represented and are ignored with a warning. `-blendu`, `-blendv`, `-cc`, `-texres`, `-boost`, `-bm` and `-imfchan` do not affect a diffuse map and are skipped.
 - Any other option is an error, since its argument count, and so where the path starts, is unknown.
 
+## UDIM tiles
+
+UDIM textures cover a model with one image per whole cell of UV space, numbered `1001 + u + 10·v` for the cell at `(u, v)`. Exporters such as RealityScan give each tile its own material but leave its UVs in the tile, from 9 to 10 in U for tile 1010, for example. Where all of a material's textured faces sit in one cell, their UVs are moved into the 0–1 range, and an `info` message counts those materials. Faces on a cell's far edge, at `u = 10` for that tile, still belong to it.
+
+The texture repeats, so it shows the same image a whole cell along, and the model looks exactly as it did. What changes is that tools expecting each material's UVs in the 0–1 range can work on it: they would otherwise treat the texture as repeating, and leave it alone when cropping or rebaking textures. A material with `-s` and `-o` keeps its look: its offset takes up the fraction of `s` times the cell that the move leaves.
+
+A material whose faces span several cells really repeats its texture, and keeps its UVs. So does a material with `-clamp on`, since outside the 0–1 range it shows the texture's edge. Every format takes part, PLY and VRML as well as OBJ. One material spanning several tiles, with a `<UDIM>` pattern in place of the image's name, is not supported: that file is not found.
+
 ## PLY textures
 
 PLY has no materials. Each `comment TextureFile` becomes one, named like the file, whose texture is the whole base color: its `baseColorFactor` is white. Faces whose file has no `TextureFile`, or whose `texnumber` names none, use a default material, as OBJ faces without `usemtl` do. A face whose UVs were omitted uses an untextured copy, as below.
